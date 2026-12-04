@@ -1,6 +1,7 @@
 import { $, esc, store, sound, sleep, fmtTime, today, dayNumber, rng, toast, reducedMotion } from './core.js';
 import { ui, art } from './icons.js';
-import { ranked, withEntry, remember, askName, myName, shareLink, boardHTML, encode } from './challenge.js';
+import { ranked, withEntry, remember, askName, myName, boardHTML, encode } from './challenge.js';
+import { share, timedText, puzzleText, boardText, cardHTML } from './share.js';
 
 const newSeed = () => Math.random().toString(36).slice(2, 10);
 const sameName = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
@@ -9,8 +10,9 @@ const rival = (ch, lowerWins) => (ch ? ranked(ch, lowerWins).find((x) => !sameNa
 const puzzleScore = (x) => `${fmtTime(x.v)}${x.h ? ` · ${x.h} hint${x.h > 1 ? 's' : ''}` : ''}`;
 
 async function sendChallenge(ch, text) {
-  const how = await shareLink(ch, text);
-  toast(how === 'shared' ? 'Challenge shared' : 'Challenge link copied. Paste it in a chat.');
+  const how = await share(text, ch);
+  if (how === 'copied') toast('Copied with the link. Paste it in a chat.');
+  else if (how === 'shared') toast('Shared');
 }
 
 // Start a challenge before anyone has played: everyone, you included, gets the same round.
@@ -202,7 +204,7 @@ export function runTimed(game, root, { workout = null, challenge = null } = {}) 
     if (ch) {
       const name = myName();
       const before = rival(ch, false);
-      ({ ch } = withEntry(ch, { n: name, v: r.score, t: last.timeline, d: today() }, false));
+      ({ ch } = withEntry(ch, { n: name, v: r.score, t: last.timeline }, false));
       remember(ch, 'received');
       const diff = before ? r.score - before.v : 0;
       const verdict = !before ? 'You set the score to beat' : diff > 0 ? `You beat ${esc(before.n)} by ${diff.toLocaleString()}` : diff < 0 ? `${esc(before.n)} wins by ${(-diff).toLocaleString()}` : `Dead heat with ${esc(before.n)}`;
@@ -219,7 +221,7 @@ export function runTimed(game, root, { workout = null, challenge = null } = {}) 
             <a class="btn btn--ghost btn--lg" href="#/">All games</a>
           </div>
         </div>`;
-      $('[data-send]', inner).addEventListener('click', () => sendChallenge(ch, `${name} scored ${r.score.toLocaleString()} in Brainbreak ${game.name}. Your turn:`));
+      $('[data-send]', inner).addEventListener('click', () => sendChallenge(ch, boardText(game, ranked(ch, false), (x) => x.v.toLocaleString())));
       $('[data-again]', inner).addEventListener('click', countdown);
       $('[data-send]', inner).focus({ preventScroll: true });
       return;
@@ -232,20 +234,22 @@ export function runTimed(game, root, { workout = null, challenge = null } = {}) 
         ${rec.isBest ? `<span class="badge-best">${ui.trophy.replace('<svg', '<svg width="16" height="16"')} New best, up from ${rec.prev.toLocaleString()}</span>`
           : `<p class="lead">${rec.first ? 'Your first score. Play again to beat it.' : `Your best is ${best.toLocaleString()}.`}</p>`}
         ${statsHTML}
+        ${cardHTML(timedText(game, { score: r.score, extra: r.extra, timeline: last.timeline }))}
         <div class="panel__actions">
           ${next ? `<a class="btn btn--lg" href="${next}">Next game ${ui.arrow}</a>` : ''}
           ${workout && !next ? `<a class="btn btn--lg" href="#/">Finish workout ${ui.check}</a>` : ''}
-          <button class="btn ${workout ? 'btn--ghost' : 'btn--lg'}" data-again>${ui.refresh} Play again</button>
-          <button class="btn btn--ghost ${workout ? '' : 'btn--lg'}" data-challenge>${ui.duel} Challenge a friend</button>
+          <button class="btn ${workout ? 'btn--ghost' : 'btn--lg'}" data-share>${ui.share} Share result</button>
+          <button class="btn btn--ghost ${workout ? '' : 'btn--lg'}" data-again>${ui.refresh} Play again</button>
         </div>
       </div>`;
     $('[data-again]', inner).addEventListener('click', countdown);
-    $('[data-challenge]', inner).addEventListener('click', async () => {
+    $('[data-share]', inner).addEventListener('click', async () => {
       const name = await askName();
       if (!name) return;
-      const fresh = { v: 1, g: game.id, s: last.seed, x: last.params || undefined, e: [{ n: name, v: last.score, t: last.timeline, d: today() }] };
+      // the shared link is a challenge: friends get this exact round and race this run
+      const fresh = { v: 1, g: game.id, s: last.seed, x: last.params || undefined, e: [{ n: name, v: last.score, t: last.timeline }] };
       remember(fresh, 'sent');
-      sendChallenge(fresh, `${name} scored ${last.score.toLocaleString()} in Brainbreak ${game.name}. Same round, can you beat it?`);
+      sendChallenge(fresh, timedText(game, { score: r.score, extra: r.extra, timeline: last.timeline }));
     });
     ($('.panel__actions .btn', inner)).focus({ preventScroll: true });
   }
@@ -368,7 +372,7 @@ export function runPuzzle(game, root, { practice = false, challenge = null } = {
     if (ch) {
       const name = myName();
       const before = rival(ch, true);
-      ({ ch } = withEntry(ch, { n: name, v: Math.round(time), h: hints, d: today() }, true));
+      ({ ch } = withEntry(ch, { n: name, v: Math.round(time), h: hints }, true));
       remember(ch, 'received');
       const diff = before ? before.v - time : 0;
       const verdict = !before ? 'You set the time to beat' : diff > 0 ? `You beat ${esc(before.n)} by ${fmtTime(diff)}` : `${esc(before.n)} was faster by ${fmtTime(-diff)}`;
@@ -384,36 +388,32 @@ export function runPuzzle(game, root, { practice = false, challenge = null } = {
             <a class="btn btn--ghost btn--lg" href="#/">All games</a>
           </div>
         </div>`;
-      $('[data-send]', inner).addEventListener('click', () => sendChallenge(ch, `${name} solved Brainbreak ${game.name} in ${fmtTime(time)}. Your turn:`));
+      $('[data-send]', inner).addEventListener('click', () => sendChallenge(ch, boardText(game, ranked(ch, true), puzzleScore)));
       $('[data-send]', inner).focus({ preventScroll: true });
       return;
     }
 
-    const shareText = `Brainbreak ${game.name} ${label(seed).replace('Daily puzzle ', '')}: ${fmtTime(time)}${hints ? ` with ${hints} hint${hints > 1 ? 's' : ''}` : ', no hints'}`;
+    const text = puzzleText(game, { label: isDaily ? `#${num}` : label(seed), time, hints });
     inner.innerHTML = `
       <div class="panel" aria-live="polite">
         <p class="eyebrow">${esc(game.name)} · ${label(seed)}</p>
         <div class="score-big">${fmtTime(time)}</div>
         <p class="lead">${hintLine}</p>
+        ${cardHTML(text)}
         <div class="panel__actions">
-          <button class="btn btn--lg" data-challenge>${ui.duel} Challenge a friend</button>
-          <button class="btn btn--ghost btn--lg" data-share>${ui.share} Copy result</button>
+          <button class="btn btn--lg" data-share>${ui.share} Share result</button>
           <button class="btn btn--ghost btn--lg" data-practice>${ui.play} Practice #${practiceNo(game.id)}</button>
         </div>
       </div>`;
     $('[data-share]', inner).addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(shareText); toast('Result copied'); }
-      catch { toast(shareText); }
-    });
-    $('[data-challenge]', inner).addEventListener('click', async () => {
       const name = await askName();
       if (!name) return;
-      const fresh = { v: 1, g: game.id, s: seed, e: [{ n: name, v: Math.round(time), h: hints, d: today() }] };
+      const fresh = { v: 1, g: game.id, s: seed, e: [{ n: name, v: Math.round(time), h: hints }] };
       remember(fresh, 'sent');
-      sendChallenge(fresh, `${name} solved Brainbreak ${game.name} ${label(seed).replace('Daily puzzle ', '')} in ${fmtTime(time)}. Same puzzle, can you beat it?`);
+      sendChallenge(fresh, text);
     });
     $('[data-practice]', inner).addEventListener('click', () => play(practiceSeed(game.id)));
-    $('[data-challenge]', inner).focus({ preventScroll: true });
+    $('[data-share]', inner).focus({ preventScroll: true });
   }
 
   intro();

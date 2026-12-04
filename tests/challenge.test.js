@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { encode, decode, withEntry, ranked } from '../js/challenge.js';
 
 test('a challenge survives the round trip through a link, including non-ASCII names', () => {
-  const ch = { v: 1, g: 'sprint', s: 'abc123', e: [{ n: 'Aßha ✓', v: 640, t: [10, 30, 640], d: '2026-12-02' }] };
+  const ch = { v: 1, g: 'sprint', s: 'abc123', e: [{ n: 'Aßha ✓', v: 640, t: [10, 30, 640] }] };
   assert.deepEqual(decode(encode(ch)), ch);
   assert.match(encode(ch), /^[A-Za-z0-9_-]+$/);
 });
@@ -32,4 +32,16 @@ test('only the top three keep their ghost timelines, so links stay short', () =>
   for (let i = 0; i < 15; i++) ({ ch } = withEntry(ch, { n: `P${i}`, v: i * 10, t: [i] }, false));
   assert.equal(ch.e.length, 12);
   assert.equal(ch.e.filter((x) => x.t).length, 3);
+});
+
+test('links made before timelines were compacted still open', () => {
+  const old = Buffer.from(JSON.stringify({ v: 1, g: 'echo', s: 'x', e: [{ n: 'A', v: 90, t: [10, 50, 90], d: '2026-12-02' }] })).toString('base64url');
+  assert.deepEqual(decode(old).e[0].t, [10, 50, 90]);
+});
+
+test('compact links are about half the size for a full ghost run', () => {
+  const t = []; let s = 0; for (let i = 0; i < 60; i++) { s += (i * 37) % 61; t.push(s); }
+  const ch = { v: 1, g: 'sprint', s: 'k3x9a2bq', e: [{ n: 'Himanshu', v: s, t }] };
+  assert.ok(encode(ch).length < 300);
+  assert.deepEqual(decode(encode(ch)).e[0].t, t);
 });

@@ -10,12 +10,22 @@ const MAX_GHOSTS = 3;
 const toB64 = (str) => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromB64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
 
-export const encode = (ch) => toB64(JSON.stringify(ch));
+// Ghost timelines are sent as base-36 per-second gains ("0.k.f.1c"), about half the size of
+// running totals. Entry dates are dropped: nothing reads them.
+const packT = (t) => t.map((v, i) => Math.max(0, v - (t[i - 1] || 0)).toString(36)).join('.');
+const unpackT = (s) => { let acc = 0; return s.split('.').map((x) => (acc += parseInt(x, 36) || 0)); };
+export const encode = (ch) => toB64(JSON.stringify({
+  ...ch,
+  e: (ch.e || []).map(({ d, t, ...x }) => (Array.isArray(t) ? { ...x, t: packT(t) } : x)),
+}));
 export function decode(code) {
   try {
     const ch = JSON.parse(fromB64(code));
     if (!ch || typeof ch.g !== 'string' || typeof ch.s !== 'string' || !Array.isArray(ch.e)) return null;
-    ch.e = ch.e.filter((x) => x && typeof x.n === 'string' && Number.isFinite(x.v)).map((x) => ({ ...x, n: x.n.slice(0, 24) }));
+    ch.e = ch.e.filter((x) => x && typeof x.n === 'string' && Number.isFinite(x.v)).map((x) => {
+      const t = typeof x.t === 'string' ? unpackT(x.t) : Array.isArray(x.t) ? x.t : undefined;
+      return { ...x, n: x.n.slice(0, 24), t };
+    });
     return ch;
   } catch { return null; }
 }
@@ -72,16 +82,6 @@ export function askName() {
     dlg.showModal();
     input.focus();
   });
-}
-
-export async function shareLink(ch, text) {
-  const url = linkFor(ch);
-  const full = `${text}\n${url}`;
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'Brainbreak challenge', text, url }); return 'shared'; } catch { /* fall back to copy */ }
-  }
-  try { await navigator.clipboard.writeText(full); return 'copied'; }
-  catch { window.prompt('Copy this challenge link', url); return 'shown'; }
 }
 
 export function boardHTML(ch, { lowerWins, fmt, me }) {

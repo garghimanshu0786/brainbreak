@@ -379,3 +379,8 @@ kbd { font: 600 13px/1 var(--font-text); padding: 5px 8px; border-radius: 6px; b
 .pick__art.f-paper { background: var(--bg); }
 @media (hover: hover) and (pointer: fine) { .pick:hover { transform: translateY(-1px); background: #fff; } }
 .pick:active { transform: translateY(1px) scale(.985); transition-duration: var(--m-press); }
+
+/* the result exactly as it will be shared */
+.sharecard { position: relative; background: var(--bg); border-radius: var(--r-m); padding: 14px 16px; border: 1.5px dashed rgba(26, 26, 26, .22); }
+.sharecard::before { content: "What you’ll share"; position: absolute; top: -9px; left: 12px; padding: 0 6px; background: var(--paper); font: 700 11px/18px var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sharecard pre { margin: 0; white-space: pre-wrap; font: 600 15px/1.5 var(--font-text); color: var(--ink); font-variant-numeric: tabular-nums; }
