@@ -384,3 +384,26 @@ kbd { font: 600 13px/1 var(--font-text); padding: 5px 8px; border-radius: 6px; b
 .sharecard { position: relative; background: var(--bg); border-radius: var(--r-m); padding: 14px 16px; border: 1.5px dashed rgba(26, 26, 26, .22); }
 .sharecard::before { content: "What you’ll share"; position: absolute; top: -9px; left: 12px; padding: 0 6px; background: var(--paper); font: 700 11px/18px var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .sharecard pre { margin: 0; white-space: pre-wrap; font: 600 15px/1.5 var(--font-text); color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* one-tap share targets, laid out like a phone share sheet */
+.sharebar { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.sharebar__title { margin: 0; font: 700 12px/1 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sharebar__as { margin: 0; font-size: 14px; color: var(--muted); }
+.sharebar__as b { color: var(--ink); }
+.linkbtn { border: 0; background: none; padding: 4px 2px; font: 700 14px/1 var(--font-text); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sharebar__name { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
+.sharebar__name input { min-height: 46px; border-radius: var(--r-s); border: 2px solid var(--line); background: #fff; padding: 0 14px; font: 600 16px/1 var(--font-text); color: var(--ink); }
+.sharebar__name input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(26, 26, 26, .12); }
+.sharebar__name.is-missing input { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(210, 58, 51, .16); }
+.sharebar__targets { display: flex; flex-wrap: wrap; gap: 6px 4px; }
+.sharebtn { --t-bg: #fff; --t-ink: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 7px; width: 72px; padding: 4px 0; border: 0; background: none; cursor: pointer; color: var(--ink); font: 700 13px/1.1 var(--font-text); border-radius: var(--r-s); }
+.sharebtn__icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--t-bg); color: var(--t-ink); box-shadow: inset 0 0 0 1.5px var(--line); transition: transform var(--m-out) var(--ease); }
+.sharebtn__icon svg { width: 24px; height: 24px; }
+.sharebtn.is-primary { --t-bg: var(--ink); --t-ink: var(--bg); }
+.sharebtn--whatsapp { --t-bg: #25d366; --t-ink: #fff; }
+.sharebtn--linkedin { --t-bg: #0a66c2; --t-ink: #fff; }
+.sharebtn--x { --t-bg: #000; --t-ink: #fff; }
+.sharebtn--whatsapp .sharebtn__icon, .sharebtn--linkedin .sharebtn__icon, .sharebtn--x .sharebtn__icon, .sharebtn.is-primary .sharebtn__icon { box-shadow: none; }
+.sharebtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .sharebtn:hover .sharebtn__icon { transform: translateY(-2px); transition-duration: var(--m-in); } }
+.sharebtn:active .sharebtn__icon { transform: scale(.94); transition-duration: var(--m-press); }

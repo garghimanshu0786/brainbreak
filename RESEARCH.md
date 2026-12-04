@@ -66,4 +66,5 @@ it offers short, well-made games and tracks your own scores.
 - Every round has a seed; game logic draws only from it (cosmetics use their own randomness), so a link replays the identical round: same shapes, sums, maps and train order.
 - Timed games store the score at each second, so the opponent's run is replayed as a ghost bar beside yours. Puzzles show the opponent's time next to your clock.
 - A link holds up to 12 players (the top 3 keep ghosts), so team channels can pass one board around.
+- Sharing is one tap, like LinkedIn Games' share sheet: every result, invite and board shows Copy, WhatsApp, Email and the phone's own share sheet (first on phones). X and LinkedIn appear only where the link is public. Each tap sends the spoiler-free emoji summary with the challenge link, so whoever opens it plays the same round.
 - Real-time rooms can be added later with a small WebSocket service if a server host is available; the seeded rounds already make both players' games identical.
