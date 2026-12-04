@@ -102,6 +102,37 @@ main:focus { outline: none; }
 .dot { width: 58%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font: 800 clamp(14px, 3.6vw, 20px)/1 var(--font-display); position: relative; z-index: 2; }
 .thread.is-solved .thread__line polyline { stroke: var(--green); }
 .thread.is-solved .pcell.is-on { background: rgba(24, 188, 66, .14); }
+/* the yarn ball on the line's end */
+.thread__heads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+.yarn { transition: transform .15s var(--ease); }
+.yarn.is-jump { transition: none; }
+.yarn__shadow { fill: rgba(26, 26, 26, .16); }
+.yarn__body { fill: var(--coral); transition: fill .3s var(--ease); }
+.yarn__rim { fill: none; stroke: var(--ink); stroke-width: .03; }
+.yarn__roll { transform-box: fill-box; transform-origin: center; transition: transform .15s var(--ease); }
+.yarn__roll path { fill: none; stroke: #b8302a; stroke-width: .032; stroke-linecap: round; transition: stroke .3s var(--ease); }
+.yarn__shine { fill: rgba(255, 255, 255, .45); }
+.yarn__eyes > circle { fill: #fff; }
+.yarn__eyes { transform-box: fill-box; transform-origin: center; animation: yarn-blink 4.5s infinite; }
+.yarn__look { fill: var(--ink); transition: transform .15s var(--ease); }
+.yarn__cheek { fill: #ffb3c1; opacity: .8; }
+.yarn__mouth, .yarn__happy { fill: none; stroke: var(--ink); stroke-width: .028; stroke-linecap: round; }
+.yarn__happy { display: none; }
+.yarn__tag { display: none; }
+.yarn__tag.is-on { display: inline; }
+.yarn__tag circle { fill: var(--ink); stroke: var(--paper); stroke-width: .03; }
+.yarn__tag text { fill: #fff; font: 800 .17px/1 var(--font-display); text-anchor: middle; dominant-baseline: central; }
+.thread.is-solved .yarn__body { fill: var(--green); }
+.thread.is-solved .yarn__roll path { stroke: #0f7f2c; }
+.thread.is-solved .yarn__eyes { display: none; }
+.thread.is-solved .yarn__happy { display: inline; }
+.thread.is-solved .yarn__hop { animation: yarn-hop .55s var(--ease) both; }
+@keyframes yarn-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes yarn-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-.28px); } 60% { transform: translateY(0); } 80% { transform: translateY(-.1px); } }
+@media (prefers-reduced-motion: reduce) {
+  .yarn, .yarn__roll, .yarn__look { transition: none; }
+  .yarn__eyes, .thread.is-solved .yarn__hop { animation: none; }
+}
 
 @media (max-width: 600px) {
   .dpad { grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 56px); }
